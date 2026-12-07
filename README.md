@@ -5,13 +5,13 @@ Sistema IoT de monitoramento de fluxo de pessoas em espaços públicos, desenvol
 O projeto detecta a presença de pessoas em um ambiente a partir dos sinais Wi-Fi emitidos por seus dispositivos móveis, sem câmeras e sem interação do usuário. Os dados são transmitidos em tempo real para uma API e visualizados em uma interface web com mapa, histórico e relatórios de movimentação.
  
 Os resultados foram publicados na revista científica **ALBA – ISFIC Research and Science Journal** (ISSN 3006-2470), v. 1, n. 2, nov/2023, p. 3–12.
-📄 [Ler o artigo](https://alba.ac.mz/index.php/alba/article/view/182)
+[Ler o artigo](https://alba.ac.mz/index.php/alba/article/view/182)
  
 ---
  
 ## O problema
  
-Gestores públicos precisam saber quantas pessoas circulam por um determinado espaço, em que horários e por quanto tempo permanecem. Essa informação orienta desde a alocação de recursos até o manejo de unidades de conservação. Na prática, porém, essa contagem costuma ser manual, cara e imprecisa.
+Gestores públicos precisam saber quantas pessoas circulam por um determinado espaço, em que horários e por quanto tempo permanecem. Essa informação orienta desde a alocação de recursos até o manejo de unidades de conservação. Na prática, essa contagem costuma ser feita à mão, sai cara e tem pouca precisão.
  
 O Smart Harpia propõe uma alternativa de baixo custo: um sensor autônomo que estima a presença de pessoas a partir dos dispositivos móveis que carregam.
  
@@ -46,12 +46,13 @@ O módulo de hardware conversa com a API por três rotas HTTP, definidas em [`st
 
 Do lado da Web, `GET /logs/mdev/:id?realtime=true` lista os dispositivos presentes (logs ainda sem saída) e `GET /logs/mdev/:id/report` agrega, direto em SQL, a contagem de dispositivos únicos por hora usada nos relatórios.
  
-### MDev — módulo de hardware
+### MDev: módulo de hardware
  
 Duas placas ESP32 operando em papéis distintos:
  
-- **Listener**: opera a interface Wi-Fi em modo promíscuo, monitorando os pacotes do ar e extraindo os endereços MAC dos dispositivos ao alcance.
-- **Receiver**: mantém a conexão com a internet, gerencia uma tabela local dos MACs vistos e comunica a API. Cada MAC carrega um *time-to-live*; quando expira sem novas detecções, o dispositivo é considerado como tendo saído do ambiente e a API é notificada.
+- Listener: opera a interface Wi-Fi em modo promíscuo, monitorando os pacotes do ar e extraindo os endereços MAC dos dispositivos ao alcance.
+- Receiver: mantém a conexão com a internet, gerencia uma tabela local dos MACs vistos e comunica a API. Cada MAC carrega um *time-to-live*. Quando ele expira sem novas detecções, o dispositivo é considerado como tendo saído do ambiente e a API é notificada.
+
 A separação em duas placas resolve uma limitação prática: o modo promíscuo e a conexão Wi-Fi comum não convivem bem no mesmo rádio.
  
 ### API
@@ -70,21 +71,27 @@ Interface em Next.js com autenticação, visualização em mapa dos sensores e s
  
 ## Decisões técnicas relevantes
  
-**Distinguir pessoas de equipamentos.** Nem todo dispositivo com Wi-Fi ativo é um celular no bolso de alguém — impressoras, lâmpadas inteligentes e roteadores também aparecem. A primeira abordagem foi filtrar os MACs pelo prefixo de fabricante (OUI).
+### Distinguir pessoas de equipamentos
+
+Nem todo dispositivo com Wi-Fi ativo é um celular no bolso de alguém. Impressoras, lâmpadas inteligentes e roteadores também aparecem. A primeira abordagem foi filtrar os MACs pelo prefixo de fabricante (OUI).
  
-**Contornar o MAC randomization.** Smartphones Android e iOS modernos mascaram o endereço MAC ao sondar redes, justamente para impedir esse tipo de rastreamento. Isso quebra a filtragem por fabricante. A solução foi inverter a lógica: um MAC *sem* fabricante identificável é, com alta probabilidade, um smartphone aplicando randomização — e portanto uma pessoa. Os equipamentos fixos, que não randomizam, seguem identificáveis pelo OUI.
+### Contornar o MAC randomization
+
+Smartphones Android e iOS modernos mascaram o endereço MAC ao sondar redes, justamente para impedir esse tipo de rastreamento. Isso quebra a filtragem por fabricante. A solução foi inverter a lógica: um MAC *sem* fabricante identificável é, com alta probabilidade, um smartphone aplicando randomização e, portanto, uma pessoa. Os equipamentos fixos, que não randomizam, seguem identificáveis pelo OUI.
  
-**Privacidade por design.** O sistema não coleta conteúdo de tráfego, apenas identificadores de presença. Além disso, expõe uma página pública onde qualquer pessoa pode informar um endereço MAC e removê-lo da base, sem precisar de conta. Na API isso é a rota pública `POST /devices/:macAddress` ([`DevicesController.deleteMacByMac`](app/Controllers/Http/DevicesController.ts)), que substitui o MAC armazenado por um texto aleatório: o endereço deixa de existir na base, mas a contagem histórica de presença continua consistente.
+### Privacidade por design
+
+O sistema não coleta conteúdo de tráfego, apenas identificadores de presença. Além disso, expõe uma página pública onde qualquer pessoa pode informar um endereço MAC e removê-lo da base, sem precisar de conta. Na API isso é a rota pública `POST /devices/:macAddress` ([`DevicesController.deleteMacByMac`](app/Controllers/Http/DevicesController.ts)), que substitui o MAC armazenado por um texto aleatório: o endereço deixa de existir na base, mas a contagem histórica de presença continua consistente.
  
 ---
  
 ## Validação em ambiente real
  
-O sistema foi submetido a teste de estresse durante o **Anime IFPR 2023**, evento aberto realizado no campus. Durante toda a duração do evento a solução operou sem interrupções, registrando um pico de **709 dispositivos únicos em uma única hora**.
+O sistema passou por um teste de estresse no Anime IFPR 2023, evento aberto realizado no campus. Ficou no ar o evento inteiro sem interrupções e registrou um pico de **709 dispositivos únicos em uma única hora**.
 <!-- TODO: confirmar a fonte do pico de 709 dispositivos/hora (está no artigo da ALBA? em algum relatório exportado?) e linkar. -->
 
  
-Além do teste de carga, foram conduzidos testes de usuário ao longo do desenvolvimento para avaliar corretude e facilidade de uso.
+Além do teste de carga, houve testes de usuário ao longo do desenvolvimento para avaliar corretude e facilidade de uso.
  
 ---
  
@@ -102,9 +109,9 @@ Além do teste de carga, foram conduzidos testes de usuário ao longo do desenvo
  
 ## Repositórios
  
-- **API** — [smart-harpia-api](https://github.com/angelonetho/smart-harpia-api)
-- **Web** — [smart-harpia-web](https://github.com/angelonetho/smart-harpia-web)
-- **Firmware** — [MDev-Receiver](https://github.com/angelonetho/MDev-Receiver)
+- API: [smart-harpia-api](https://github.com/angelonetho/smart-harpia-api)
+- Web: [smart-harpia-web](https://github.com/angelonetho/smart-harpia-web)
+- Firmware: [MDev-Receiver](https://github.com/angelonetho/MDev-Receiver)
 <!-- TODO: o firmware da placa Listener está publicado em algum repositório? Se sim, linkar aqui. -->
 
 ---
@@ -119,7 +126,7 @@ cp .env.example .env
 node ace generate:key      # gera o APP_KEY; cole o valor no .env
 ```
 
-Preencha o `.env`. As variáveis validadas na inicialização estão em [`env.ts`](env.ts); o restante é lido em [`config/`](config):
+Preencha o `.env`. As variáveis validadas na inicialização estão em [`env.ts`](env.ts), e o restante é lido em [`config/`](config):
 
 | Variáveis | Para quê |
 | --------- | -------- |
@@ -128,7 +135,7 @@ Preencha o `.env`. As variáveis validadas na inicialização estão em [`env.ts
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Envio do e-mail de recuperação de senha ([`config/mail.ts`](config/mail.ts)) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL`, `CALLBACK_REDIRECT_URL` | Login com Google ([`config/ally.ts`](config/ally.ts)) |
 
-`APP_NAME` é exigido por `env.ts` mas não aparece no `.env.example`; acrescente-o.
+`APP_NAME` é exigido por `env.ts` mas não aparece no `.env.example`, então acrescente-o.
 
 Depois crie as tabelas, popule o banco e suba o servidor:
 
@@ -150,8 +157,8 @@ A documentação é escrita em OpenAPI 3 nos arquivos YAML de [`docs/swagger/`](
 
 Com o servidor rodando:
 
-- **Swagger UI:** `http://localhost:3333/docs`
-- **Especificação JSON:** `http://localhost:3333/swagger.json`
+- Swagger UI: `http://localhost:3333/docs`
+- Especificação JSON: `http://localhost:3333/swagger.json`
 
 Em produção a especificação é servida a partir do arquivo [`docs/swagger.json`](docs/swagger.json), gerado com `node ace swagger:generate`. As rotas protegidas usam `Authorization: Bearer <token>`, com o token obtido em `POST /sessions`.
 
@@ -163,9 +170,9 @@ Em produção a especificação é servida a partir do arquivo [`docs/swagger.js
  
 O desenvolvimento seguiu três fases: levantamento de requisitos, modelagem e implementação.
  
-O levantamento foi conduzido com um cliente real — docente pesquisador da área de gestão ambiental — resultando em 10 regras de negócio e a especificação de requisitos funcionais e não-funcionais. A modelagem produziu diagramas de caso de uso, dicionário de dados, diagrama de classes, fluxogramas de API e firmware, modelo de banco e protótipos de tela.
+O levantamento foi feito com um cliente real (um docente pesquisador da área de gestão ambiental). Daí saíram 10 regras de negócio e a especificação de requisitos funcionais e não-funcionais. A modelagem produziu diagramas de caso de uso, dicionário de dados, diagrama de classes, fluxogramas de API e firmware, modelo de banco e protótipos de tela.
  
-🎨 [Protótipos e guideline de estilo no Figma](https://www.figma.com/file/TvTWUWCfLfaUPMQAnBo6em/)
+[Protótipos e guideline de estilo no Figma](https://www.figma.com/file/TvTWUWCfLfaUPMQAnBo6em/)
  
 ---
  
