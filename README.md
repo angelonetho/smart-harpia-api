@@ -21,19 +21,11 @@ O Smart Harpia propõe uma alternativa de baixo custo: um sensor autônomo que e
  
 O sistema é dividido em três camadas independentes:
  
-```
-┌─────────────────┐      ┌─────────────────┐      ┌─────────────────┐
-│      MDev       │      │       API       │      │       Web       │
-│   ESP32 · C/C++ │─────▶│ AdonisJS · TS   │◀────▶│    Next.js      │
-│                 │ HTTP │                 │      │                 │
-│ Captura MACs em │      │ REST · Auth por │      │ Mapa, tempo real│
-│ modo promíscuo  │      │ token           │      │ e relatórios    │
-└─────────────────┘      └────────┬────────┘      └─────────────────┘
-                                  │ Lucid ORM
-                                  ▼
-                         ┌─────────────────┐
-                         │      MySQL      │
-                         └─────────────────┘
+```mermaid
+flowchart LR
+    MDev["MDev<br/>ESP32 · C/C++<br/>Captura MACs em modo promíscuo"] -->|HTTP| API["API<br/>AdonisJS · TS<br/>REST · Auth por token"]
+    API <--> Web["Web<br/>Next.js<br/>Mapa, tempo real e relatórios"]
+    API -->|Lucid ORM| DB[("MySQL")]
 ```
 
 O módulo de hardware conversa com a API por três rotas HTTP, definidas em [`start/routes.ts`](start/routes.ts) e tratadas em [`LogsController`](app/Controllers/Http/LogsController.ts) e [`MdevsController`](app/Controllers/Http/MdevsController.ts):
